@@ -10,7 +10,7 @@ function setup() {
   const api = {}
   for (const [name,handle] of Object.entries({
     list_threads: p=>p.cursor ? {threads:rows.slice(1)} : {threads:[rows[0]],nextCursor:'2'},
-    read_thread: ()=>({thread:{...peer,status:{type:peer.status}},turns}),
+    read_thread: p=>{const t=rows.find(r=>r.id===p.threadId);return {thread:{...t,status:{type:t.status}},turns}},
     send_message_to_thread: p=>{sent.push(p);return {threadId:p.threadId}}
   })) api['mcp__codex_app__'+name]=async p=>({content:[{text:JSON.stringify(handle(p))}]})
   return {rows,sent,turns,run:p=>bridge(api,'a',p)}
@@ -43,4 +43,27 @@ test('only correlated completed final answer, no resend',async()=>{
   turns.push(reply(key))
   assert.equal((await run(check)).answer,'A')
   assert.equal(sent.length,1)
+})
+test('filtered list and unique partial title',async()=>{
+  const {run,rows,sent}=setup()
+  rows[1].title='로그인 설계 ABC'
+  const title='  설계   ab '
+  assert.deepEqual((await run({action:'list',title})).map(t=>t.id),['b'])
+  assert.equal(sent.length,0)
+  assert.equal((await run({...ask,title})).state,'sent')
+  assert.equal(sent[0].threadId,'b')
+})
+test('ambiguous fragments and empty titles do not send, exact title wins',async()=>{
+  const {run,rows,sent}=setup()
+  rows.push({...rows[1],id:'d',title:'TEST branch'})
+  for(const title of ['te',' ','no such chat']) assert.equal((await run({...ask,title})).state,'select')
+  assert.equal(sent.length,0)
+  assert.equal((await run(ask)).id,'b')
+  assert.equal((await run({...ask,id:'d'})).id,'d')
+  assert.deepEqual(sent.map(p=>p.threadId),['b','d'])
+})
+test('missing receipt does not retry',async()=>{
+  const {run,sent}=setup()
+  await assert.rejects(run({action:'check',id:'b'}))
+  assert.equal(sent.length,0)
 })
