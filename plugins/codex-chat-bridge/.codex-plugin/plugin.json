@@ -1,0 +1,11 @@
+{
+  "name": "codex-chat-bridge",
+  "version": "0.1.0",
+  "description": "같은 프로젝트의 다른 채팅에 질문하고 해당 답변을 현재 채팅에서 확인합니다.",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Codex Chat Bridge",
+    "shortDescription": "같은 프로젝트 안에서 다른 채팅에 질문하고 답변 받기",
+    "category": "Productivity"
+  }
+}
